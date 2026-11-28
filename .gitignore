@@ -22,7 +22,8 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
-# playwright
+# tests
+/coverage/
 /test-results/
 /playwright-report/
 /playwright/.cache/
