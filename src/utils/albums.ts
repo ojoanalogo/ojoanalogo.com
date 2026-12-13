@@ -33,7 +33,8 @@ export async function getAlbums(): Promise<Album[]> {
       return {
         entry,
         slug,
-        href: `/${slug}`,
+        // Trailing slash: pages are built as /<slug>/index.html, so /<slug> redirects.
+        href: `/${slug}/`,
         title: entry.data.title || slug,
         description: entry.data.description || undefined,
         date,

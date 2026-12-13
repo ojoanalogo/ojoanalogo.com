@@ -103,8 +103,8 @@ function caption(els: Els, photos: WallPhoto[], index: number) {
   els.alt.textContent = photo.alt;
   els.img.alt = photo.alt;
 
-  const here = window.location.pathname.replace(/\/$/, '') || '/';
-  const showAlbum = !!photo.album && photo.album.href !== here;
+  const trim = (path: string) => path.replace(/\/$/, '') || '/';
+  const showAlbum = !!photo.album && trim(photo.album.href) !== trim(window.location.pathname);
   els.album.hidden = !showAlbum;
   if (photo.album) {
     els.album.href = photo.album.href;
