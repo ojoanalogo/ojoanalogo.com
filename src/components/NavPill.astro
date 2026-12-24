@@ -1,4 +1,5 @@
 ---
+import { config } from '../config';
 import { getAlbums } from '../utils/albums';
 import Mark from './Mark.astro';
 
@@ -71,7 +72,7 @@ const nextIndex = () => i++;
             </li>
             <li style={`--i:${nextIndex()}`}>
               <a
-                href="https://alfon.so"
+                href={config.portfolioUrl}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Mi otro yo (abre alfon.so en otra pestaña)"
@@ -107,9 +108,9 @@ const nextIndex = () => i++;
           }
 
           <div class="pill-foot" style={`--i:${nextIndex()}`}>
-            <a href="mailto:hola@ojoanalogo.com">hola@ojoanalogo.com</a>
+            <a href={`mailto:${config.email}`}>{config.email}</a>
             <a
-              href="https://www.instagram.com/ojo.analogo/"
+              href={config.social.instagram}
               target="_blank"
               rel="noreferrer"
               aria-label="Instagram de ojo.analogo (se abre en una pestaña nueva)"

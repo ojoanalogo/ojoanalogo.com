@@ -1,6 +1,7 @@
 ---
 import IconInstagram from '../components/IconInstagram.astro';
 import ProximityWall from '../components/ProximityWall.astro';
+import { config } from '../config';
 import site from '../data/site.json';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getAlbums } from '../utils/albums';
@@ -62,7 +63,7 @@ const aboutDescription =
       <div class="about-actions">
         <a
           class="btn-ink"
-          href="https://www.instagram.com/ojo.analogo/"
+          href={config.social.instagram}
           target="_blank"
           rel="noreferrer"
           aria-label="Instagram de ojo.analogo (se abre en una pestaña nueva)"
@@ -70,10 +71,10 @@ const aboutDescription =
           <IconInstagram class="h-4 w-4" />
           Instagram
         </a>
-        <a class="btn-line" href="mailto:hola@ojoanalogo.com">Contáctame</a>
+        <a class="btn-line" href={`mailto:${config.email}`}>Contáctame</a>
         <a
           class="about-other"
-          href="https://alfon.so"
+          href={config.portfolioUrl}
           target="_blank"
           rel="noreferrer"
           aria-label="alfon.so (se abre en una pestaña nueva)"

@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
+import { config } from '../config';
 import site from '../data/site.json';
 import { absoluteUrl } from '../utils/seo';
 
@@ -22,6 +23,7 @@ const ogImageRaw = (socialImagePath || site.ogImage || '').trim();
 const ogImageUrl = ogImageRaw ? absoluteUrl(ogImageRaw, Astro.site ?? Astro.url) : undefined;
 
 const isProd = import.meta.env.PROD;
+const { analytics } = config;
 ---
 
 <meta charset="utf-8" />
@@ -71,15 +73,18 @@ const isProd = import.meta.env.PROD;
       <script
         is:inline
         defer
-        src="https://analytics.molecula.digital/script.js"
-        data-website-id="673a9bfd-18cb-48cb-8747-de07c143b3be"
+        src={`${analytics.host}/script.js`}
+        data-website-id={analytics.websiteId}
+        data-domains={new URL(config.siteUrl).hostname}
       />
-      <script
-        is:inline
-        defer
-        src="https://analytics.molecula.digital/recorder.js"
-        data-website-id="673a9bfd-18cb-48cb-8747-de07c143b3be"
-      />
+      {analytics.recorder && (
+        <script
+          is:inline
+          defer
+          src={`${analytics.host}/recorder.js`}
+          data-website-id={analytics.websiteId}
+        />
+      )}
     </>
   )
 }
