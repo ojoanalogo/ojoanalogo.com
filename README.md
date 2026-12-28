@@ -52,4 +52,4 @@ album). The viewer lives in `src/scripts/lightbox.ts`.
 
 - Node `24.16` / pnpm `11` (see `.nvmrc`)
 - Deploy: Cloudflare Pages (`pnpm build` → `dist`, `NODE_VERSION=24.16.0`)
-- CI: `.github/workflows/ci.yml` (check + build only)
+- CI: `.github/workflows/ci.yml` (lint, format, check, unit and browser tests, non-blocking audit, build; dependency review on PRs)

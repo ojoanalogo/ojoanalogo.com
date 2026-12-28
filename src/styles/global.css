@@ -20,7 +20,12 @@
   --color-line: rgb(26 26 26 / 0.1);
 
   --ease-folio: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-folio-in: cubic-bezier(0.64, 0, 0.78, 0);
+}
+
+:root {
+  --shadow-float:
+    rgb(0 0 0 / 0.34) 0 0.6px 0.6px -1.25px, rgb(0 0 0 / 0.3) 0 2.29px 2.29px -2.5px,
+    rgb(0 0 0 / 0.12) 0 10px 10px -3.75px;
 }
 
 @layer base {
@@ -29,7 +34,6 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 15px;
-    font-weight: 400;
     letter-spacing: -0.003em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -37,7 +41,6 @@
   }
 
   body {
-    background: var(--color-paper);
     min-height: 100dvh;
   }
 
@@ -104,13 +107,9 @@
   background: var(--color-card);
   color: var(--color-ink);
   font-size: 12px;
-  font-weight: 400;
   letter-spacing: -0.015em;
   white-space: nowrap;
-  box-shadow:
-    rgb(0 0 0 / 0.34) 0 0.6px 0.6px -1.25px,
-    rgb(0 0 0 / 0.3) 0 2.29px 2.29px -2.5px,
-    rgb(0 0 0 / 0.12) 0 10px 10px -3.75px;
+  box-shadow: var(--shadow-float);
 }
 
 .btn-ink,
@@ -135,10 +134,7 @@
 .btn-ink {
   background: var(--color-ink);
   color: #fff;
-  box-shadow:
-    rgb(0 0 0 / 0.34) 0 0.6px 0.6px -1.25px,
-    rgb(0 0 0 / 0.3) 0 2.29px 2.29px -2.5px,
-    rgb(0 0 0 / 0.12) 0 10px 10px -3.75px;
+  box-shadow: var(--shadow-float);
 }
 
 .btn-ink:hover {

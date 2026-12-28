@@ -27,14 +27,13 @@ const {
   description = site.description,
   socialImagePath,
   ogType,
-  noindex = false,
+  noindex,
   active,
   canvas = false,
   loupe = false,
 } = Astro.props;
 
 const title = formatTitle(pageTitle);
-const shareImage = socialImagePath || site.ogImage || undefined;
 ---
 
 <!doctype html>
@@ -43,7 +42,7 @@ const shareImage = socialImagePath || site.ogImage || undefined;
     <BaseHead
       title={title}
       description={description}
-      socialImagePath={shareImage}
+      socialImagePath={socialImagePath}
       ogType={ogType}
       noindex={noindex}
     />

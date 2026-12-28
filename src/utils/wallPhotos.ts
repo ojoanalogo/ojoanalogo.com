@@ -8,7 +8,7 @@ import { optimizeDisplayPhoto, optimizeLightboxPhoto } from './optimizePhoto';
 const ASSUMED_W = 3;
 const ASSUMED_H = 2;
 
-export async function toWallPhoto(
+async function toWallPhoto(
   src: PhotoSource,
   alt: string,
   album?: WallPhoto['album'],
@@ -52,11 +52,10 @@ export async function homeWallPhotos(albums: Album[]): Promise<WallPhoto[]> {
 
   const featured = await Promise.all(
     getFeaturedPhotos().map(async (photo) => {
-      const wall = await toWallPhoto(photo.src, photo.alt);
+      const alt = photo.alt?.trim();
+      const wall = await toWallPhoto(photo.src, alt || 'Foto destacada');
       const twin = byId.get(wall.id);
-      return twin
-        ? { ...wall, album: twin.album, alt: photo.alt === 'Foto destacada' ? twin.alt : wall.alt }
-        : wall;
+      return twin ? { ...wall, album: twin.album, alt: alt || twin.alt } : wall;
     }),
   );
 

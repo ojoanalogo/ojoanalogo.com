@@ -7,15 +7,13 @@ import tseslint from 'typescript-eslint';
 
 const scriptFiles = [
   'src/**/*.{js,mjs,cjs,jsx,ts,tsx}',
-  'test/**/*.{js,mjs,cjs,jsx,ts,tsx}',
   'e2e/**/*.{js,mjs,cjs,ts}',
-  'eslint.config.js',
   '*.config.{js,mjs,cjs,ts}',
 ];
 
 export default defineConfig(
   {
-    ignores: ['dist/', '.astro/', 'src/env.d.ts', '.claude/'],
+    ignores: ['dist/', '.astro/', '.claude/'],
   },
 
   js.configs.recommended,

@@ -18,7 +18,7 @@ let i = 0;
 const nextIndex = () => i++;
 ---
 
-<header class="pill-wrap" data-pill-root>
+<header class="pill-wrap">
   <div class="pill" data-pill data-open="false">
     <div class="pill-bar">
       <div class="pill-brand">
@@ -30,11 +30,11 @@ const nextIndex = () => i++;
               data-loupe-corner
               aria-label="Mover lupa a la esquina"
             >
-              <Mark class="pill-mark" size={18} />
+              <Mark class="pill-mark" size={24} />
             </button>
           ) : (
             <a href="/" class="pill-mark-link" aria-label="Alfonso Reyes — inicio">
-              <Mark class="pill-mark" size={18} />
+              <Mark class="pill-mark" size={24} />
             </a>
           )
         }
@@ -113,7 +113,7 @@ const nextIndex = () => i++;
               href={config.social.instagram}
               target="_blank"
               rel="noreferrer"
-              aria-label="Instagram de ojo.analogo (se abre en una pestaña nueva)"
+              aria-label={config.social.instagramLabel}
             >
               Instagram ↗
             </a>
@@ -190,10 +190,7 @@ const nextIndex = () => i++;
     background: var(--color-ink);
     color: #fff;
     overflow: hidden;
-    box-shadow:
-      rgb(0 0 0 / 0.34) 0 0.6px 0.6px -1.25px,
-      rgb(0 0 0 / 0.3) 0 2.29px 2.29px -2.5px,
-      rgb(0 0 0 / 0.12) 0 10px 10px -3.75px;
+    box-shadow: var(--shadow-float);
     transition:
       width 0.55s var(--ease-folio),
       border-radius 0.55s var(--ease-folio);
@@ -227,27 +224,16 @@ const nextIndex = () => i++;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
     cursor: pointer;
   }
 
   .pill-brand :global(.pill-mark) {
-    width: 24px;
-    height: 24px;
     transition: transform 0.6s var(--ease-folio);
   }
 
   .pill-mark-btn:hover :global(.pill-mark),
   .pill-mark-link:hover :global(.pill-mark) {
     transform: scaleY(0.25);
-  }
-
-  .pill-brand > a {
-    color: inherit;
   }
 
   .pill-burger {

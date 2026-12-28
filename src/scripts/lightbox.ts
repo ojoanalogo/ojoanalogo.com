@@ -29,7 +29,7 @@ interface Els {
 
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-type LoupeRect = { left: number; top: number; width: number; height: number };
+export type LoupeRect = { left: number; top: number; width: number; height: number };
 
 /** Park the loupe using the lightbox *layout* rect (not FLIP visual bounds). */
 function notifyLoupe(open: boolean, rect?: LoupeRect) {
@@ -75,13 +75,9 @@ function targetRect(photo: WallPhoto) {
   const bottom = mobile ? 148 : 112;
   const availW = vw - side * 2;
   const availH = Math.max(120, vh - top - bottom);
-  const aspect = photo.w > 0 && photo.h > 0 ? photo.w / photo.h : 1.5;
-  let w = Math.min(availW, availH * aspect);
-  let h = w / aspect;
-  if (h > availH) {
-    h = availH;
-    w = h * aspect;
-  }
+  const aspect = photo.w / photo.h;
+  const w = Math.min(availW, availH * aspect);
+  const h = w / aspect;
   return { left: (vw - w) / 2, top: top + (availH - h) / 2, width: w, height: h };
 }
 
@@ -115,10 +111,22 @@ function caption(els: Els, photos: WallPhoto[], index: number) {
   els.next.hidden = !many;
 }
 
+/** Animate from the `from` box to the element's final `to` box. */
+function flip(img: HTMLImageElement, from: LoupeRect, to: LoupeRect, duration: number) {
+  img.animate(
+    [
+      {
+        transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+      },
+      { transform: 'none' },
+    ],
+    { duration, easing: EASE },
+  );
+}
+
 /** Swap to the full-size file once decoded; measure unsized R2 frames. */
 function upgrade(photo: WallPhoto, index: number) {
   const full = new Image();
-  full.decoding = 'async';
   allowCanvasCors(full, photo.full);
   full.src = photo.full;
   full
@@ -131,17 +139,7 @@ function upgrade(photo: WallPhoto, index: number) {
         photo.sized = true;
         const before = state.els.img.getBoundingClientRect();
         const after = place(state.els, photo);
-        if (!reduced()) {
-          state.els.img.animate(
-            [
-              {
-                transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width}, ${before.height / after.height})`,
-              },
-              { transform: 'none' },
-            ],
-            { duration: 450, easing: EASE },
-          );
-        }
+        if (!reduced()) flip(state.els.img, before, after, 450);
         notifyLoupe(true, after);
       }
       setSrc(state.els, photo.full);
@@ -176,11 +174,9 @@ function preloadNeighbours() {
   const { photos, index } = state;
   for (const d of [1, -1]) {
     const p = photos[(index + d + photos.length) % photos.length];
-    if (p) {
-      const tip = new Image();
-      allowCanvasCors(tip, p.full);
-      tip.src = p.full;
-    }
+    const tip = new Image();
+    allowCanvasCors(tip, p.full);
+    tip.src = p.full;
   }
 }
 
@@ -193,18 +189,7 @@ function show(index: number, opts: OpenOptions = {}) {
   setSrc(els, opts.src || photo.src);
   const r = place(els, photo);
 
-  if (opts.rect && !reduced()) {
-    const o = opts.rect;
-    els.img.animate(
-      [
-        {
-          transform: `translate(${o.left - r.left}px, ${o.top - r.top}px) scale(${o.width / r.width}, ${o.height / r.height})`,
-        },
-        { transform: 'none' },
-      ],
-      { duration: 720, easing: EASE },
-    );
-  }
+  if (opts.rect && !reduced()) flip(els.img, opts.rect, r, 720);
   upgrade(photo, index);
   preloadNeighbours();
   // Pass layout rect — getBoundingClientRect would still be on the wall tile during FLIP.
@@ -241,6 +226,7 @@ async function go(delta: number) {
   if (state !== current) return;
 
   show(next);
+  els.img.style.opacity = '';
 
   if (!reduced()) {
     const inn = els.img.animate(
@@ -250,18 +236,15 @@ async function go(delta: number) {
       ],
       { duration: 420, easing: EASE },
     );
-    els.img.style.opacity = '';
     await settle(inn);
   }
-  els.img.style.opacity = '';
   current.busy = false;
 }
 
 function trapFocus(e: KeyboardEvent, root: HTMLElement) {
-  const focusables = [
-    ...root.querySelectorAll<HTMLElement>('button:not([hidden]), a[href]:not([hidden])'),
-  ].filter((el) => el.offsetParent !== null);
-  if (!focusables.length) return;
+  const focusables = [...root.querySelectorAll<HTMLElement>('button, a[href]')].filter(
+    (el) => el.offsetParent !== null,
+  );
   const first = focusables[0];
   const last = focusables[focusables.length - 1];
   if (e.shiftKey && document.activeElement === first) {
@@ -273,7 +256,7 @@ function trapFocus(e: KeyboardEvent, root: HTMLElement) {
   }
 }
 
-export function closeLightbox(immediate = false) {
+function closeLightbox(immediate = false) {
   if (!state) return;
   const { els, returnFocus, ac } = state;
   state = null;
@@ -306,7 +289,7 @@ export function closeLightbox(immediate = false) {
 export function openLightbox(photos: WallPhoto[], index: number, opts: OpenOptions = {}) {
   const els = query();
   if (!els || !photos.length) return;
-  if (state) closeLightbox(true);
+  closeLightbox(true);
 
   const ac = new AbortController();
   state = {

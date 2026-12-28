@@ -1,5 +1,4 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { gallerySlug } from './gallery';
 import { resolveGalleryPhotos, type GalleryPhotoItem } from './galleryPhotos';
 
 export interface Album {
@@ -28,7 +27,7 @@ export async function getAlbums(): Promise<Album[]> {
   return [...entries]
     .sort((a, b) => dateValue(b) - dateValue(a))
     .map((entry) => {
-      const slug = gallerySlug(entry);
+      const slug = entry.id;
       const date = entry.data.date;
       return {
         entry,

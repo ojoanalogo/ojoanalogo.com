@@ -10,7 +10,6 @@ const cmsPhotoSchema = z.object({
 const gallerySchema = z.object({
   title: z.string(),
   description: z.string().optional(),
-  slug: z.string().optional(),
   date: z.coerce.date().optional(),
   photos: z.array(cmsPhotoSchema).optional(),
 });

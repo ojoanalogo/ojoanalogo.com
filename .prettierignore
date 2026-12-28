@@ -1,9 +1,2 @@
-# Ignore generated/build output and lockfiles
-dist/
-.astro/
-node_modules/
+# Lockfiles (build output is already covered by .gitignore)
 pnpm-lock.yaml
-test-results/
-playwright-report/
-coverage/
-.husky/

@@ -3,11 +3,6 @@ import type { ImageMetadata } from 'astro';
 /** Local Astro asset or URL string (R2 / path). */
 export type PhotoSource = ImageMetadata | string;
 
-export interface Photo {
-  src: PhotoSource;
-  alt: string;
-}
-
 /** Absolute http(s) URL — R2/CDN; needs CORS for canvas sampling (loupe). */
 export function isRemoteUrl(src: string): boolean {
   return /^https?:\/\//i.test(src);

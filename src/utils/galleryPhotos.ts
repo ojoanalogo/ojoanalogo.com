@@ -8,12 +8,5 @@ export type GalleryPhotoItem = {
 
 /** Resolve album photos from CMS frontmatter (R2 URLs). */
 export function resolveGalleryPhotos(cmsPhotos: CmsPhoto[] | undefined): GalleryPhotoItem[] {
-  if (!cmsPhotos?.length) return [];
-
-  return cmsPhotos
-    .filter((p) => typeof p.image === 'string' && p.image.length > 0)
-    .map((p) => ({
-      src: p.image,
-      alt: p.alt,
-    }));
+  return (cmsPhotos ?? []).filter((p) => p.image).map((p) => ({ src: p.image, alt: p.alt }));
 }
