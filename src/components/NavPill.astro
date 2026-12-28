@@ -12,6 +12,7 @@ export interface Props {
 
 const { active, loupe = false } = Astro.props;
 const albums = await getAlbums();
+const portfolioHost = new URL(config.portfolioUrl).hostname;
 const current = (id: string) => (active === id ? 'page' : undefined);
 
 let i = 0;
@@ -75,7 +76,7 @@ const nextIndex = () => i++;
                 href={config.portfolioUrl}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Mi otro yo (abre alfon.so en otra pestaña)"
+                aria-label={`Mi otro yo (abre ${portfolioHost} en otra pestaña)`}
               >
                 <span>Mi otro yo</span>
                 <span class="pill-meta pill-meta--glyph" aria-hidden="true">↗</span>
@@ -435,6 +436,8 @@ const nextIndex = () => i++;
 
   @media (prefers-reduced-motion: reduce) {
     .pill,
+    .pill-brand :global(.pill-mark),
+    .pill-list a,
     .pill-panel,
     .pill-list li,
     .pill-label,

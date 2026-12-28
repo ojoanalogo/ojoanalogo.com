@@ -17,6 +17,7 @@ interface OpenOptions {
 interface Els {
   root: HTMLElement;
   stage: HTMLElement;
+  bar: HTMLElement;
   img: HTMLImageElement;
   count: HTMLElement;
   title: HTMLElement;
@@ -55,6 +56,7 @@ function query(): Els | null {
   return {
     root,
     stage: $('[data-lb-stage]'),
+    bar: $('[data-lb-bar]'),
     img: $('[data-lb-img]'),
     count: $('[data-lb-count]'),
     title: $('[data-lb-title]'),
@@ -66,13 +68,14 @@ function query(): Els | null {
   };
 }
 
-function targetRect(photo: WallPhoto) {
+function targetRect(photo: WallPhoto, bar: HTMLElement) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const mobile = vw < 640;
+  const mobile = vw <= 640;
   const side = mobile ? 12 : 40;
   const top = mobile ? 64 : 40;
-  const bottom = mobile ? 148 : 112;
+  // Reserve what the bar really takes, so the caption never covers the photo.
+  const bottom = bar.offsetHeight + parseFloat(getComputedStyle(bar).bottom) + 12;
   const availW = vw - side * 2;
   const availH = Math.max(120, vh - top - bottom);
   const aspect = photo.w / photo.h;
@@ -82,7 +85,7 @@ function targetRect(photo: WallPhoto) {
 }
 
 function place(els: Els, photo: WallPhoto) {
-  const r = targetRect(photo);
+  const r = targetRect(photo, els.bar);
   Object.assign(els.img.style, {
     left: `${r.left}px`,
     top: `${r.top}px`,
@@ -95,8 +98,10 @@ function place(els: Els, photo: WallPhoto) {
 function caption(els: Els, photos: WallPhoto[], index: number) {
   const photo = photos[index];
   els.count.textContent = `${pad(index + 1)} / ${pad(photos.length)}`;
-  els.title.textContent = photo.album?.title ?? 'Archivo';
-  els.alt.textContent = photo.alt;
+  els.title.textContent = photo.album?.title ?? '';
+  els.title.hidden = !photo.album;
+  els.alt.textContent = photo.label ?? '';
+  els.alt.hidden = !photo.label;
   els.img.alt = photo.alt;
 
   const here = window.location.pathname.replace(/\/$/, '') || '/';
@@ -325,11 +330,17 @@ export function openLightbox(photos: WallPhoto[], index: number, opts: OpenOptio
     },
     { signal },
   );
-  els.root.addEventListener('wheel', (e) => e.preventDefault(), { signal, passive: false });
+  els.root.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey) e.preventDefault(); // keep pinch-zoom working
+    },
+    { signal, passive: false },
+  );
   window.addEventListener(
     'resize',
     () => {
-      if (state) place(state.els, state.photos[state.index]);
+      if (state) notifyLoupe(true, place(state.els, state.photos[state.index]));
     },
     { signal },
   );

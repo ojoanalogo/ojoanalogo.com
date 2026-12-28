@@ -307,8 +307,11 @@ export class ProximityWall {
     t.photo = photo;
     t.requested = false;
     t.el.classList.remove('is-loaded');
-    t.img.removeAttribute('srcset');
     t.img.removeAttribute('src');
+    const p = this.photos[photo];
+    const caption = [p?.album?.title, p?.label].filter(Boolean).join(' · ');
+    if (caption) t.img.dataset.caption = caption;
+    else delete t.img.dataset.caption;
     this.sizeTile(t);
   }
 
@@ -317,10 +320,6 @@ export class ProximityWall {
     t.requested = true;
     // R2 frames must be CORS-enabled or the loupe canvas taints on sample.
     allowCanvasCors(t.img, p.src);
-    if (p.srcset) {
-      t.img.sizes = `${Math.ceil(Math.max(t.w, t.h) * MAX_SCALE)}px`;
-      t.img.srcset = p.srcset;
-    }
     t.img.src = p.src;
   }
 
@@ -379,8 +378,8 @@ export class ProximityWall {
       root.addEventListener(
         'wheel',
         (e) => {
+          if (e.ctrlKey) return; // pinch-zoom gesture: the browser handles zoom
           e.preventDefault();
-          if (e.ctrlKey) return; // pinch-zoom gesture: ignore
           const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.vh : 1;
           let dx = e.deltaX * unit;
           let dy = e.deltaY * unit;
@@ -423,6 +422,9 @@ export class ProximityWall {
     const rect = this.root.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
+
+    // Released outside the wall before the drag started: no pointerup reached us.
+    if (this.drag && !this.drag.active && e.buttons === 0) this.drag = null;
 
     const d = this.drag;
     if (d && d.id === e.pointerId) {

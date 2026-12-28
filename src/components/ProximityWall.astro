@@ -67,6 +67,12 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
     )
   }
   <noscript>
+    <style is:inline>
+      .wall--full {
+        overflow-y: auto !important;
+        touch-action: pan-y !important;
+      }
+    </style>
     <ul class="wall-fallback">
       {
         photos.map((p) => (
@@ -81,7 +87,7 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
 
 <script>
   import { openLightbox } from '../scripts/lightbox';
-  import { ProximityWall } from '../scripts/wall';
+  import { ProximityWall, wallRegistry } from '../scripts/wall';
   import type { WallPhoto } from '../types/wall';
 
   let walls: ProximityWall[] = [];
@@ -92,8 +98,9 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
   };
 
   function mount() {
-    unmount();
     document.querySelectorAll<HTMLElement>('[data-wall]').forEach((root) => {
+      // astro:page-load also fires on the initial load, after the first mount.
+      if (wallRegistry.has(root)) return;
       const photos: WallPhoto[] = JSON.parse(root.querySelector('[data-wall-data]')!.textContent!);
 
       const decorative = root.dataset.decorative === 'true';

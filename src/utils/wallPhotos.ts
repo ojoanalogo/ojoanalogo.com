@@ -1,42 +1,30 @@
 import { getFeaturedPhotos } from '../data/featured';
-import { isRemoteUrl, isStringSrc, type PhotoSource } from '../types/photos';
 import type { WallPhoto } from '../types/wall';
 import type { Album } from './albums';
-import { optimizeDisplayPhoto, optimizeLightboxPhoto } from './optimizePhoto';
 
 /** R2 scans are 35 mm frames; assume 3:2 until the browser measures them. */
 const ASSUMED_W = 3;
 const ASSUMED_H = 2;
 
 async function toWallPhoto(
-  src: PhotoSource,
+  src: string,
   alt: string,
   album?: WallPhoto['album'],
+  label?: string,
 ): Promise<WallPhoto> {
-  if (isStringSrc(src) && isRemoteUrl(src)) {
-    return { id: src, src, full: src, w: ASSUMED_W, h: ASSUMED_H, sized: false, alt, album };
-  }
-
-  const display = await optimizeDisplayPhoto(src, '(max-width: 768px) 60vw, 520px');
-  const full = await optimizeLightboxPhoto(src);
-  return {
-    id: isStringSrc(src) ? src : src.src,
-    src: display.webpSrc,
-    srcset: display.webpSrcSet,
-    full,
-    w: display.width,
-    h: display.height,
-    sized: true,
-    alt,
-    album,
-  };
+  return { id: src, src, full: src, w: ASSUMED_W, h: ASSUMED_H, sized: false, alt, label, album };
 }
 
 export async function albumWallPhotos(album: Album): Promise<WallPhoto[]> {
   const link = { title: album.title, href: album.href };
   return Promise.all(
     album.photos.map((photo, i) =>
-      toWallPhoto(photo.src, photo.alt?.trim() || `${album.title} — cuadro ${i + 1}`, link),
+      toWallPhoto(
+        photo.src,
+        photo.alt?.trim() || `${album.title} — cuadro ${i + 1}`,
+        link,
+        photo.alt?.trim(),
+      ),
     ),
   );
 }
@@ -53,9 +41,11 @@ export async function homeWallPhotos(albums: Album[]): Promise<WallPhoto[]> {
   const featured = await Promise.all(
     getFeaturedPhotos().map(async (photo) => {
       const alt = photo.alt?.trim();
-      const wall = await toWallPhoto(photo.src, alt || 'Foto destacada');
+      const wall = await toWallPhoto(photo.src, alt || 'Foto destacada', undefined, alt);
       const twin = byId.get(wall.id);
-      return twin ? { ...wall, album: twin.album, alt: alt || twin.alt } : wall;
+      return twin
+        ? { ...wall, album: twin.album, alt: alt || twin.alt, label: alt || twin.label }
+        : wall;
     }),
   );
 

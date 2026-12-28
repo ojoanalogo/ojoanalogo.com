@@ -1,7 +1,7 @@
 ---
 /**
  * Preview loupe — top-down disc with rubber ocular + CSS-space optical glass.
- * Zoom is always 2× for now; 5× dial/wheel stays behind ZOOM_5X_ENABLED.
+ * Zoom is always 2×.
  */
 ---
 
@@ -10,7 +10,6 @@
   data-preview-loupe
   role="group"
   aria-label="Lupa Preview: arrastra para ampliar a 2×"
-  data-zoom-5x="off"
   style="--pl-x: 0px; --pl-y: 0px; --pl-size: 168px"
 >
   <div class="ploupe-shadow" aria-hidden="true"></div>
@@ -29,36 +28,13 @@
         <path id="ploupe-arc" d="M 16,76 A 40,40 0 0 0 84,76" fill="none"></path>
       </defs>
       <text>
-        <textPath href="#ploupe-arc" startOffset="50%" text-anchor="middle" data-ploupe-label>
-          PREVIEW 2×
-        </textPath>
+        <textPath href="#ploupe-arc" startOffset="50%" text-anchor="middle" set:text="PREVIEW 2×" />
       </text>
     </svg>
-
-    <!-- 5× mode: hit target over PREVIEW engraving (hidden while disabled) -->
-    <button
-      type="button"
-      class="ploupe-preview-hit"
-      data-ploupe-preview-hit
-      aria-label="Mostrar selector de aumento"
-      aria-controls="ploupe-dial"
-      hidden></button>
-  </div>
-
-  <!-- 5× mode: zoom dial (hidden while disabled) -->
-  <div
-    class="ploupe-dial"
-    id="ploupe-dial"
-    role="group"
-    aria-label="Aumento"
-    data-ploupe-dial
-    hidden
-  >
-    <span class="ploupe-dial-thumb" data-zoom-thumb aria-hidden="true"></span>
-    <button type="button" class="ploupe-dial-btn" data-zoom-set="2" aria-pressed="true">2×</button>
-    <button type="button" class="ploupe-dial-btn" data-zoom-set="5" aria-pressed="false">5×</button>
   </div>
 </div>
+
+<p class="ploupe-caption" data-ploupe-caption aria-hidden="true" hidden></p>
 
 <script>
   import type { LoupeRect } from '../scripts/lightbox';
@@ -66,17 +42,14 @@
   function initPreviewLoupe(root: HTMLElement) {
     const canvas = root.querySelector<HTMLCanvasElement>('[data-ploupe-glass]')!;
     const ctx = canvas.getContext('2d')!;
-    const labelEl = root.querySelector<SVGTextPathElement>('[data-ploupe-label]')!;
-    const dialBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-zoom-set]')];
+    const captionEl = document.querySelector<HTMLElement>('[data-ploupe-caption]')!;
 
     const plate = document.createElement('canvas');
     const plateCtx = plate.getContext('2d', { willReadFrequently: true })!;
     const blit = document.createElement('canvas');
     const blitCtx = blit.getContext('2d')!;
 
-    /** Flip to true to restore 5× + dial / wheel switching. */
-    const ZOOM_5X_ENABLED = false;
-    type ZoomMode = 2 | 5;
+    const ZOOM = 2;
     const WARP = 128;
     const IOR = 0.24;
     /** Glass is inset 22% → 56% of the loupe disc (.ploupe-glass). */
@@ -87,9 +60,6 @@
     blit.height = WARP;
     const outBuf = ctx.createImageData(WARP, WARP);
 
-    let zoom: ZoomMode = 2;
-    let zoomVis = 2;
-    let zoomRaf = 0;
     let sizeCss = 168;
     let dragging = false;
     let dirty = true;
@@ -106,38 +76,6 @@
     const fallBack = getComputedStyle(document.documentElement)
       .getPropertyValue('--color-paper')
       .trim();
-
-    function syncZoomUi() {
-      if (labelEl) labelEl.textContent = `PREVIEW ${zoom}×`;
-      root.dataset.zoom = String(zoom);
-      for (const btn of dialBtns) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.zoomSet === String(zoom)));
-      }
-    }
-
-    function setZoom(next: ZoomMode) {
-      if (!ZOOM_5X_ENABLED && next !== 2) next = 2;
-      if (next === zoom) return;
-      zoom = next;
-      syncZoomUi();
-      if (!zoomRaf) tickZoom();
-    }
-
-    function tickZoom() {
-      zoomRaf = requestAnimationFrame(() => {
-        const diff = zoom - zoomVis;
-        if (Math.abs(diff) < 0.02) {
-          zoomVis = zoom;
-          zoomRaf = 0;
-        } else {
-          zoomVis += diff * 0.38;
-          tickZoom();
-        }
-        dirty = true;
-        lastKey = '';
-        schedule();
-      });
-    }
 
     function centre() {
       return {
@@ -253,6 +191,20 @@
       return null;
     }
 
+    /** Sits under the sampled photo, never on it. The full view has its own. */
+    function showCaption(img: HTMLImageElement | null) {
+      // The landing wall stays text-free.
+      const hide = inLightbox || window.location.pathname === '/';
+      const text = hide ? '' : (img?.dataset.caption ?? '');
+      captionEl.hidden = !text;
+      if (!img || !text) return;
+      const r = img.getBoundingClientRect();
+      captionEl.textContent = text;
+      captionEl.style.left = `${r.left}px`;
+      captionEl.style.top = `${r.bottom + 8}px`;
+      captionEl.style.width = `${r.width}px`;
+    }
+
     function draw(img: HTMLImageElement | null, cx: number, cy: number) {
       const size = canvas.width;
       const R = size / 2;
@@ -268,7 +220,7 @@
         const rect = img.getBoundingClientRect();
         if (rect.width > 1 && rect.height > 1) {
           // True N× in CSS space; 1.12 pad feeds the refraction plate only.
-          const srcCss = (glassCss() / zoomVis) * 1.12;
+          const srcCss = (glassCss() / ZOOM) * 1.12;
           const scaleX = img.naturalWidth / rect.width;
           const scaleY = img.naturalHeight / rect.height;
           const srcW = srcCss * scaleX;
@@ -357,9 +309,9 @@
 
       const { x: cx, y: cy } = centre();
       const img = imgUnder(cx, cy);
+      showCaption(img);
       const rect = img?.getBoundingClientRect();
       const key = [
-        zoomVis.toFixed(2),
         glassCss() | 0,
         cx | 0,
         cy | 0,
@@ -393,7 +345,6 @@
 
     root.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      if ((e.target as HTMLElement).closest('.ploupe-dial, .ploupe-preview-hit')) return;
       e.preventDefault();
       e.stopPropagation();
       const c = centre();
@@ -421,60 +372,48 @@
     root.addEventListener('pointerup', end);
     root.addEventListener('pointercancel', end);
 
-    // ——— 5× mode (dormant while ZOOM_5X_ENABLED is false) ———
-    root.addEventListener(
-      'wheel',
-      (e) => {
-        if (!ZOOM_5X_ENABLED) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (e.deltaY < 0 && zoom !== 5) setZoom(5);
-        else if (e.deltaY > 0 && zoom !== 2) setZoom(2);
-      },
-      { passive: false },
-    );
-    root.addEventListener('click', (e) => {
-      if (!ZOOM_5X_ENABLED) return;
-      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-zoom-set]');
-      if (!btn) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setZoom(btn.dataset.zoomSet === '2' ? 2 : 5);
-    });
-
-    syncZoomUi();
-    if (ZOOM_5X_ENABLED) {
-      root.querySelector<HTMLElement>('[data-ploupe-preview-hit]')?.removeAttribute('hidden');
-      root.querySelector<HTMLElement>('[data-ploupe-dial]')?.removeAttribute('hidden');
-      root.dataset.zoom5x = 'on';
-    }
-
+    const ac = new AbortController();
+    const { signal } = ac;
     const onViewport = () => {
       syncSize();
       const c = centre();
       place(c.x, c.y);
     };
-    window.addEventListener('resize', onViewport);
-    window.visualViewport?.addEventListener('resize', onViewport);
-    window.visualViewport?.addEventListener('scroll', onInvalidate);
-    window.addEventListener('scroll', onInvalidate, true);
-    window.addEventListener('preview-loupe:invalidate', onInvalidate);
-    window.addEventListener('preview-loupe:lightbox', ((
-      e: CustomEvent<{ open: boolean; rect?: LoupeRect }>,
-    ) => {
-      if (!e.detail.open) leaveLightbox();
-      else if (e.detail.rect) parkOnLightbox(e.detail.rect);
-    }) as EventListener);
-    window.addEventListener('preview-loupe:corner', ((e: CustomEvent<{ corner?: string }>) => {
-      if (e.detail?.corner !== 'tl') return;
-      inLightbox = false;
-      syncSize();
-      // Top-left of the viewport, clear of the centered nav pill.
-      const x = 20 + sizeCss * 0.5;
-      const y = 20 + sizeCss * 0.5;
-      place(x, y, { glide: true });
-      onInvalidate();
-    }) as EventListener);
+    window.addEventListener('resize', onViewport, { signal });
+    window.visualViewport?.addEventListener('resize', onViewport, { signal });
+    window.visualViewport?.addEventListener('scroll', onInvalidate, { signal });
+    window.addEventListener('scroll', onInvalidate, { capture: true, signal });
+    window.addEventListener('preview-loupe:invalidate', onInvalidate, { signal });
+    window.addEventListener(
+      'preview-loupe:lightbox',
+      ((e: CustomEvent<{ open: boolean; rect?: LoupeRect }>) => {
+        if (!e.detail.open) leaveLightbox();
+        else if (e.detail.rect) parkOnLightbox(e.detail.rect);
+      }) as EventListener,
+      { signal },
+    );
+    window.addEventListener(
+      'preview-loupe:corner',
+      ((e: CustomEvent<{ corner?: string }>) => {
+        if (e.detail?.corner !== 'tl') return;
+        inLightbox = false;
+        syncSize();
+        // Top-left of the viewport, clear of the centered nav pill.
+        const x = 20 + sizeCss * 0.5;
+        const y = 20 + sizeCss * 0.5;
+        place(x, y, { glide: true });
+        onInvalidate();
+      }) as EventListener,
+      { signal },
+    );
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        ac.abort();
+        cancelAnimationFrame(raf);
+      },
+      { once: true },
+    );
 
     goHome();
   }
@@ -519,6 +458,18 @@
   .ploupe:global(.is-held) {
     cursor: grabbing;
     filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.28)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.14));
+  }
+
+  .ploupe-caption {
+    position: fixed;
+    z-index: 89;
+    overflow: hidden;
+    pointer-events: none;
+    font-family: var(--font-serif);
+    font-size: 14px;
+    color: var(--color-ink);
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .ploupe-shadow {
@@ -634,99 +585,8 @@
     letter-spacing: 0.2em;
   }
 
-  /* ——— 5× mode UI (dormant) ——— */
-  .ploupe-preview-hit {
-    position: absolute;
-    left: 18%;
-    right: 18%;
-    bottom: 6%;
-    height: 24%;
-    z-index: 4;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 50% / 60%;
-    background: transparent;
-    cursor: pointer;
-  }
-
-  .ploupe-dial {
-    position: absolute;
-    left: 50%;
-    top: calc(100% + 10px);
-    transform: translateX(-50%) translateY(4px);
-    display: inline-grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.82);
-    box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.06),
-      0 6px 16px rgb(0 0 0 / 0.08);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity 0.22s ease,
-      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .ploupe[data-zoom-5x='on']:has(.ploupe-preview-hit:hover) .ploupe-dial,
-  .ploupe[data-zoom-5x='on']:has(.ploupe-preview-hit:focus-visible) .ploupe-dial,
-  .ploupe[data-zoom-5x='on'] .ploupe-dial:hover,
-  .ploupe[data-zoom-5x='on'] .ploupe-dial:focus-within {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  @media (hover: none) {
-    .ploupe[data-zoom-5x='on'] .ploupe-dial:not([hidden]) {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(-50%) translateY(0);
-    }
-  }
-
-  .ploupe-dial-thumb {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: calc(50% - 4px);
-    height: calc(100% - 6px);
-    border-radius: 999px;
-    background: var(--color-ink, #1a1a1a);
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-    pointer-events: none;
-  }
-
-  .ploupe[data-zoom='5'] .ploupe-dial-thumb {
-    transform: translateX(calc(100% + 2px));
-  }
-
-  .ploupe-dial-btn {
-    position: relative;
-    z-index: 1;
-    min-width: 36px;
-    height: 26px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--color-mute, #8a8a8a);
-    font:
-      400 11px/1 var(--font-sans),
-      'Helvetica Neue',
-      sans-serif;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    transition: color 0.28s ease;
-  }
-
-  .ploupe-dial-btn[aria-pressed='true'] {
-    color: #fff;
+  :global(html[data-view='sequence']) .ploupe-caption {
+    display: none;
   }
 
   :global(html[data-view='sequence']) .ploupe {
@@ -737,10 +597,6 @@
   @media (prefers-reduced-motion: reduce) {
     .ploupe,
     .ploupe:global(.is-gliding) {
-      transition: none;
-    }
-
-    .ploupe-dial-thumb {
       transition: none;
     }
   }

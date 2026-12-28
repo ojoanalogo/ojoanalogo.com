@@ -42,9 +42,13 @@ const aboutDescription =
           <div class="about-portrait" aria-hidden="true" />
         )
       }
-      <p class="about-frame-cap label-mono">
-        {portraitUrl ? 'Retrato' : 'Archivo · arrastra para explorar'}
-      </p>
+      {
+        (portraitUrl || wallPhotos.length > 0) && (
+          <p class="about-frame-cap label-mono">
+            {portraitUrl ? 'Retrato' : 'Archivo · arrastra para explorar'}
+          </p>
+        )
+      }
     </div>
 
     <div class="about-copy">
@@ -77,7 +81,7 @@ const aboutDescription =
           href={config.portfolioUrl}
           target="_blank"
           rel="noreferrer"
-          aria-label="alfon.so (se abre en una pestaña nueva)"
+          aria-label={`Mi otro yo (abre ${new URL(config.portfolioUrl).hostname} en otra pestaña)`}
         >
           Mi otro yo ↗
         </a>

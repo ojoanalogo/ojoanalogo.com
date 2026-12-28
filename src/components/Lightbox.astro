@@ -9,7 +9,7 @@
     <p class="lb-loading label-mono"><span></span>Revelando…</p>
   </div>
 
-  <div class="lb-bar">
+  <div class="lb-bar" data-lb-bar>
     <div class="lb-caption" aria-live="polite" aria-atomic="true">
       <span class="lb-count" data-lb-count>01 / 01</span>
       <span class="lb-title" data-lb-title></span>
@@ -77,7 +77,6 @@
     inset: 0;
     background: rgb(247 247 247 / 0.9);
     backdrop-filter: blur(18px) saturate(0.9);
-    -webkit-backdrop-filter: blur(18px) saturate(0.9);
     opacity: 0;
     transition: opacity 0.45s var(--ease-folio);
   }
@@ -89,7 +88,7 @@
   .lb-stage {
     position: absolute;
     inset: 0;
-    touch-action: pan-y;
+    touch-action: none;
   }
 
   .lb-img {

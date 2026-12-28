@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import ProximityWall from '../components/ProximityWall.astro';
+import site from '../data/site.json';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatRollDate, getAlbums, type Album } from '../utils/albums';
 import { albumWallPhotos } from '../utils/wallPhotos';
@@ -33,7 +34,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const frames = (n: number) => `${pad(n)} ${n === 1 ? 'cuadro' : 'cuadros'}`;
 const socialImage = photos[0]?.full;
 const albumDescription =
-  album.description?.trim() || `Álbum de fotografía analógica — ${album.title} · Alfonso Reyes.`;
+  album.description?.trim() || `Álbum de fotografía analógica — ${album.title} · ${site.title}.`;
 ---
 
 <BaseLayout
@@ -51,6 +52,7 @@ const albumDescription =
       html.is-canvas body {
         height: auto !important;
         overflow: auto !important;
+        overscroll-behavior: auto !important;
       }
       [data-album] [data-seq] {
         display: block !important;
@@ -140,8 +142,6 @@ const albumDescription =
                 >
                   <img
                     src={photo.src}
-                    srcset={photo.srcset}
-                    sizes="(max-width: 768px) 92vw, 80vw"
                     alt={photo.alt}
                     loading={i < 2 ? 'eager' : 'lazy'}
                     decoding="async"
@@ -247,6 +247,12 @@ const albumDescription =
         const switcher = target?.closest<HTMLElement>('[data-view-set]');
         if (switcher) {
           setView(switcher.dataset.viewSet === 'sequence' ? 'sequence' : 'wall');
+          // The card is hidden in sequence view, so keep focus on a visible control.
+          if (switcher.closest('.album-card')) {
+            album
+              .querySelector<HTMLElement>('.view-switch [data-view-set="sequence"]')
+              ?.focus({ preventScroll: true });
+          }
           return;
         }
         const opener = target?.closest<HTMLButtonElement>('[data-seq-open]');
@@ -303,7 +309,9 @@ const albumDescription =
 <style>
   /* ---------- wall mode ---------- */
   .album-wall {
-    transition: opacity 0.5s var(--ease-folio);
+    transition:
+      opacity 0.5s var(--ease-folio),
+      visibility 0.5s;
   }
 
   .album[data-view='sequence'] .album-wall {
@@ -346,13 +354,15 @@ const albumDescription =
     box-shadow: var(--shadow-float);
     transition:
       opacity 0.4s ease,
-      transform 0.6s var(--ease-folio);
+      transform 0.6s var(--ease-folio),
+      visibility 0.4s;
   }
 
   .album[data-view='sequence'] .album-card {
     opacity: 0;
     transform: translateY(16px);
     pointer-events: none;
+    visibility: hidden;
   }
 
   .album-card-title {

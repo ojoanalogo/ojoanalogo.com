@@ -8,7 +8,8 @@
 # 4. Set R2 CORS (GET/PUT/DELETE/HEAD + AllowedHeaders * + ExposeHeaders ETag)
 #    for https://ojoanalogo.com and http://localhost:4321.
 # 5. Sign in at /admin/ with a GitHub Personal Access Token (repo scope),
-#    or deploy https://github.com/sveltia/sveltia-cms-auth and set backend.base_url.
+#    or deploy https://github.com/sveltia/sveltia-cms-auth, set backend.base_url
+#    and add oauth to backend.auth_methods.
 # 6. Upload photos via the CMS — they go to R2; metadata commits to this repo.
 # 7. Deploy via Cloudflare Pages (Git integration); no GitHub Pages.
 
@@ -18,8 +19,8 @@ backend:
   branch: main
   # After deploying sveltia-cms-auth on Cloudflare Workers, uncomment:
   # base_url: https://YOUR-AUTH-WORKER.workers.dev
-  # Prefer OAuth once the worker is live; token works today for a solo admin.
-  auth_methods: [token, oauth]
+  # Prefer OAuth once the worker is live (add oauth below); token works today for a solo admin.
+  auth_methods: [token]
 
 # Unused with R2-only image fields (default: false); kept for Decap compatibility.
 media_folder: static/unused

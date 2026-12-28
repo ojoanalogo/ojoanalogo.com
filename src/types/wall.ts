@@ -7,7 +7,6 @@ export interface WallPhoto {
   id: string;
   /** Display-size URL used on the wall and in the sequence. */
   src: string;
-  srcset?: string;
   /** Large URL for the lightbox. */
   full: string;
   /** Intrinsic (or assumed) dimensions. */
@@ -16,5 +15,7 @@ export interface WallPhoto {
   /** False when w/h are an assumption (remote R2 files); the client measures on load. */
   sized: boolean;
   alt: string;
+  /** Description typed in the CMS; unlike `alt`, never a generated filler. */
+  label?: string;
   album?: { title: string; href: string };
 }

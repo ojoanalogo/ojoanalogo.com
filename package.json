@@ -17,7 +17,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:prod": "playwright test --config playwright.prod.config.ts",
-    "ci": "pnpm check && pnpm lint && pnpm format:check && pnpm test",
+    "verify": "pnpm check && pnpm lint && pnpm format:check && pnpm test",
     "test:all": "pnpm test && pnpm test:e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -61,8 +61,11 @@
     }
   },
   "lint-staged": {
-    "*.{js,mjs,cjs,jsx,ts,tsx,astro,css,json,md,yml,yaml}": "prettier --write",
-    "*.{js,mjs,cjs,jsx,ts,tsx,astro}": "eslint --fix"
+    "*.{js,mjs,cjs,jsx,ts,tsx,astro}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,json,md,yml,yaml}": "prettier --write"
   },
   "packageManager": "pnpm@11.6.0",
   "engines": {
