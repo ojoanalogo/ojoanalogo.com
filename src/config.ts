@@ -9,6 +9,7 @@ export const config = {
   portfolioUrl: 'https://alfon.so',
   social: {
     instagram: 'https://www.instagram.com/ojo.analogo/',
+    instagramLabel: 'Instagram de ojo.analogo (se abre en una pestaña nueva)',
   },
   /** Umami. Loaded in production builds only. */
   analytics: {

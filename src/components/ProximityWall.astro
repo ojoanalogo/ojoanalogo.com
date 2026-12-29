@@ -12,7 +12,6 @@ export interface Props {
   muted?: boolean;
   /** Non-interactive backdrop — no focus, pan, or lightbox. */
   decorative?: boolean;
-  class?: string;
 }
 
 const {
@@ -22,7 +21,6 @@ const {
   drift = false,
   muted = false,
   decorative = false,
-  class: className,
 } = Astro.props;
 
 // JSON inside <script> must not be able to close the tag.
@@ -36,19 +34,17 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
     `wall--${variant}`,
     muted && 'wall--muted',
     decorative && 'wall--decorative',
-    className,
   ]}
   data-wall
   data-variant={variant}
   data-drift={drift && !decorative ? 'true' : undefined}
-  data-capture-wheel={!decorative && variant === 'full' ? 'true' : 'false'}
   data-decorative={decorative ? 'true' : undefined}
-  role={decorative ? 'presentation' : 'region'}
+  role={decorative ? undefined : 'region'}
   aria-roledescription={decorative ? undefined : 'muro de fotografías'}
   aria-label={decorative ? undefined : label}
   aria-describedby={decorative ? undefined : hintId}
   aria-hidden={decorative ? 'true' : undefined}
-  tabindex={decorative ? -1 : 0}
+  tabindex={decorative ? undefined : 0}
 >
   {
     !decorative && (
@@ -71,17 +67,17 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
     )
   }
   <noscript>
+    <style is:inline>
+      .wall--full {
+        overflow-y: auto !important;
+        touch-action: pan-y !important;
+      }
+    </style>
     <ul class="wall-fallback">
       {
         photos.map((p) => (
           <li>
-            <img
-              src={p.src}
-              alt={decorative ? '' : p.alt}
-              loading="lazy"
-              decoding="async"
-              crossorigin={p.src.startsWith('http') ? 'anonymous' : undefined}
-            />
+            <img src={p.src} alt={decorative ? '' : p.alt} loading="lazy" decoding="async" />
           </li>
         ))
       }
@@ -91,7 +87,7 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
 
 <script>
   import { openLightbox } from '../scripts/lightbox';
-  import { ProximityWall } from '../scripts/wall';
+  import { ProximityWall, wallRegistry } from '../scripts/wall';
   import type { WallPhoto } from '../types/wall';
 
   let walls: ProximityWall[] = [];
@@ -102,17 +98,10 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
   };
 
   function mount() {
-    unmount();
     document.querySelectorAll<HTMLElement>('[data-wall]').forEach((root) => {
-      const raw = root.querySelector('[data-wall-data]')?.textContent;
-      if (!raw) return;
-      let photos: WallPhoto[];
-      try {
-        photos = JSON.parse(raw);
-      } catch {
-        return;
-      }
-      if (!photos.length) return;
+      // astro:page-load also fires on the initial load, after the first mount.
+      if (wallRegistry.has(root)) return;
+      const photos: WallPhoto[] = JSON.parse(root.querySelector('[data-wall-data]')!.textContent!);
 
       const decorative = root.dataset.decorative === 'true';
       const variant = root.dataset.variant === 'contained' ? 'contained' : 'full';
@@ -120,19 +109,17 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
         !decorative && variant === 'full'
           ? document.querySelector<HTMLElement>('[data-wall-coords]')
           : null;
-      const live = root.querySelector<HTMLElement>('[data-wall-live]');
+      const live = root.querySelector<HTMLElement>('[data-wall-live]')!;
       let lastCoords = '';
-      let lastLive = '';
 
       walls.push(
         new ProximityWall(root, photos, {
           variant,
           drift: root.dataset.drift === 'true',
-          captureWheel: root.dataset.captureWheel === 'true',
+          captureWheel: variant === 'full',
           interactive: !decorative,
-          onOpen: decorative
-            ? undefined
-            : (index, rect, src) => openLightbox(photos, index, { rect, src, returnFocus: root }),
+          onOpen: (index, rect, src) =>
+            openLightbox(photos, index, { rect, src, returnFocus: root }),
           onMove: coords
             ? (x, y) => {
                 const text = `x ${fmt(x)} · y ${fmt(-y)}`;
@@ -142,15 +129,11 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
                 }
               }
             : undefined,
-          onCentre:
-            !decorative && live
-              ? (index, alt) => {
-                  const text = `Centro: ${String(index + 1).padStart(2, '0')} — ${alt}`;
-                  if (text === lastLive) return;
-                  lastLive = text;
-                  live.textContent = text;
-                }
-              : undefined,
+          onCentre: decorative
+            ? undefined
+            : (index, alt) => {
+                live.textContent = `Centro: ${String(index + 1).padStart(2, '0')} — ${alt}`;
+              },
         }),
       );
     });
@@ -168,7 +151,6 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
 
 <style>
   .wall {
-    position: relative;
     isolation: isolate;
     outline: none;
     -webkit-tap-highlight-color: transparent;
@@ -204,7 +186,6 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
 
   .wall--decorative {
     pointer-events: none;
-    cursor: default;
   }
 
   .wall-layer {
@@ -216,13 +197,9 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
     position: absolute;
     top: 0;
     left: 0;
-    display: grid;
-    place-items: center;
     overflow: hidden;
     border-radius: 2px;
     background: rgb(26 26 26 / 0.05);
-    transform: translate3d(var(--tx), var(--ty), 0) scale(var(--s, 1));
-    transform-origin: center center;
   }
 
   .wall-layer :global(.wall-tile img) {
@@ -234,56 +211,10 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
     transition: opacity 0.6s var(--ease-folio);
     pointer-events: none;
     user-select: none;
-    -webkit-user-drag: none;
   }
 
   .wall-layer :global(.wall-tile.is-loaded img) {
     opacity: 1;
-  }
-
-  .wall-layer :global(.wall-cap) {
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    opacity: 0;
-    transform: translateY(4px);
-    transition:
-      opacity 0.35s ease,
-      transform 0.45s var(--ease-folio);
-    pointer-events: none;
-  }
-
-  .wall-layer :global(.wall-tile.is-focus .wall-cap) {
-    opacity: 1;
-    transform: none;
-  }
-
-  .wall-layer :global(.wall-cap-label) {
-    font-family: var(--font-serif);
-    font-size: clamp(13px, 1.4vw, 16px);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: #fff;
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .wall-layer :global(.wall-cap-num) {
-    flex: none;
-    padding: 3px 7px;
-    border-radius: 999px;
-    background: var(--color-ink);
-    color: #fff;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.06em;
   }
 
   .wall-fallback {
@@ -303,8 +234,7 @@ const hintId = `wall-hint-${Math.random().toString(36).slice(2, 8)}`;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .wall-layer :global(.wall-tile img),
-    .wall-layer :global(.wall-cap) {
+    .wall-layer :global(.wall-tile img) {
       transition: none;
     }
   }

@@ -22,7 +22,7 @@ const { label, anchor, placement = 'top', class: className } = Astro.props;
   aria-hidden="true"
 >
   <span class="hint-label">{label}</span>
-  <span class="hint-arrow" aria-hidden="true"></span>
+  <span class="hint-arrow"></span>
 </div>
 
 <script>
@@ -67,6 +67,10 @@ const { label, anchor, placement = 'top', class: className } = Astro.props;
 
     let dismissed = false;
     let raf = 0;
+    let showTimer = 0;
+    let autoTimer = 0;
+    const ac = new AbortController();
+    const { signal } = ac;
     const stopFollow = () => {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
@@ -80,36 +84,38 @@ const { label, anchor, placement = 'top', class: className } = Astro.props;
     const dismiss = () => {
       if (dismissed) return;
       dismissed = true;
+      ac.abort();
+      window.clearTimeout(showTimer);
+      window.clearTimeout(autoTimer);
       stopFollow();
       el.classList.remove('is-on');
       window.setTimeout(() => {
         el.hidden = true;
       }, 280);
-      window.removeEventListener('resize', place);
     };
 
     const show = () => {
-      place();
       el.hidden = false;
       // Next frame: already at the loupe, then fade in.
       requestAnimationFrame(() => {
+        if (dismissed) return;
         place();
         el.classList.add('is-on');
         follow();
       });
-      window.setTimeout(dismiss, 2500);
+      autoTimer = window.setTimeout(dismiss, 2500);
     };
 
-    window.setTimeout(show, 500);
-    window.addEventListener('resize', place);
+    showTimer = window.setTimeout(show, 500);
     anchor.addEventListener('pointerdown', dismiss, { once: true });
     window.addEventListener(
       'keydown',
       (e) => {
         if (e.key === 'Escape') dismiss();
       },
-      { once: true },
+      { signal },
     );
+    document.addEventListener('astro:before-swap', dismiss, { signal });
   }
 
   document.addEventListener('astro:page-load', () => {
@@ -136,7 +142,7 @@ const { label, anchor, placement = 'top', class: className } = Astro.props;
     display: inline-block;
     padding: 8px 12px;
     border-radius: 999px;
-    background: var(--color-ink, #1a1a1a);
+    background: var(--color-ink);
     color: #fff;
     font-size: 13px;
     font-weight: 400;
@@ -155,7 +161,7 @@ const { label, anchor, placement = 'top', class: className } = Astro.props;
     height: 8px;
     margin-left: -4px;
     margin-top: -4px;
-    background: var(--color-ink, #1a1a1a);
+    background: var(--color-ink);
     transform: rotate(45deg);
   }
 

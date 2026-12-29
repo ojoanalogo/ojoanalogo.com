@@ -3,13 +3,13 @@
 ---
 
 <div class="lb" data-lb hidden role="dialog" aria-modal="true" aria-label="Visor de fotografías">
-  <div class="lb-scrim" data-lb-close></div>
+  <div class="lb-scrim"></div>
   <div class="lb-stage" data-lb-stage>
     <img class="lb-img" data-lb-img alt="" decoding="async" draggable="false" />
-    <p class="lb-loading label-mono" data-lb-loading><span></span>Revelando…</p>
+    <p class="lb-loading label-mono"><span></span>Revelando…</p>
   </div>
 
-  <div class="lb-bar">
+  <div class="lb-bar" data-lb-bar>
     <div class="lb-caption" aria-live="polite" aria-atomic="true">
       <span class="lb-count" data-lb-count>01 / 01</span>
       <span class="lb-title" data-lb-title></span>
@@ -29,7 +29,7 @@
       </button>
       <button
         type="button"
-        class="lb-btn lb-btn--close"
+        class="lb-btn"
         data-lb-close
         data-lb-close-btn
         aria-label="Cerrar visor"
@@ -69,12 +69,7 @@
   .lb {
     position: fixed;
     inset: 0;
-    overscroll-behavior: none;
     z-index: 80;
-  }
-
-  .lb[hidden] {
-    display: none;
   }
 
   .lb-scrim {
@@ -82,7 +77,6 @@
     inset: 0;
     background: rgb(247 247 247 / 0.9);
     backdrop-filter: blur(18px) saturate(0.9);
-    -webkit-backdrop-filter: blur(18px) saturate(0.9);
     opacity: 0;
     transition: opacity 0.45s var(--ease-folio);
   }
@@ -94,7 +88,7 @@
   .lb-stage {
     position: absolute;
     inset: 0;
-    touch-action: pan-y;
+    touch-action: none;
   }
 
   .lb-img {
@@ -182,7 +176,6 @@
     font-family: var(--font-serif);
     font-size: 18px;
     font-weight: 600;
-    font-style: normal;
     letter-spacing: -0.025em;
     color: var(--color-ink);
   }
@@ -191,7 +184,6 @@
     overflow: hidden;
     font-family: var(--font-serif);
     font-size: 13.5px;
-    font-style: normal;
     color: var(--color-ink-soft);
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -205,10 +197,7 @@
     border-radius: 16px;
     background: var(--color-ink);
     color: #fff;
-    box-shadow:
-      rgb(0 0 0 / 0.34) 0 0.6px 0.6px -1.25px,
-      rgb(0 0 0 / 0.3) 0 2.29px 2.29px -2.5px,
-      rgb(0 0 0 / 0.12) 0 10px 10px -3.75px;
+    box-shadow: var(--shadow-float);
   }
 
   .lb-btn {
@@ -224,10 +213,6 @@
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.2s ease;
-  }
-
-  .lb-btn[hidden] {
-    display: none;
   }
 
   .lb-btn:hover {
@@ -252,10 +237,8 @@
 
   .lb-links {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 8px 16px;
   }
 
   .lb-album {
@@ -269,15 +252,8 @@
     font-size: 14px;
     font-weight: 600;
     letter-spacing: -0.01em;
-    box-shadow:
-      rgb(0 0 0 / 0.34) 0 0.6px 0.6px -1.25px,
-      rgb(0 0 0 / 0.3) 0 2.29px 2.29px -2.5px,
-      rgb(0 0 0 / 0.12) 0 10px 10px -3.75px;
+    box-shadow: var(--shadow-float);
     transition: transform 0.4s var(--ease-folio);
-  }
-
-  .lb-album[hidden] {
-    display: none;
   }
 
   .lb-album:hover {
@@ -324,10 +300,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .lb,
     .lb-scrim,
     .lb-bar,
-    .lb-img,
     .lb-btn,
     .lb-album,
     .lb-loading span {

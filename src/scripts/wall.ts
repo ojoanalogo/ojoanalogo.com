@@ -15,7 +15,7 @@ import type { WallPhoto } from '../types/wall';
  * the middle and recede toward the edges.
  */
 
-export interface WallOptions {
+interface WallOptions {
   variant: 'full' | 'contained';
   /** Pan the plane slowly on its own (used by the contained About wall). */
   drift?: boolean;
@@ -32,8 +32,6 @@ export interface WallOptions {
 interface Tile {
   el: HTMLDivElement;
   img: HTMLImageElement;
-  capLabel: HTMLSpanElement;
-  capNum: HTMLSpanElement;
   col: number;
   row: number;
   /** Position on the plane relative to the plane's centre, at zero offset. */
@@ -148,15 +146,15 @@ export class ProximityWall {
   private lastLoupeAt = 0;
   private lastMoveAt = 0;
   private wasMoving = false;
+  private readonly motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(root: HTMLElement, photos: WallPhoto[], opts: WallOptions) {
     this.root = root;
     this.photos = photos;
     this.opts = opts;
-    this.layer = root.querySelector<HTMLElement>('[data-wall-layer]') ?? root;
-    this.aspects = photos.map((p) => (p.w > 0 && p.h > 0 ? p.w / p.h : 1.5));
-    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.reduced = motionMq.matches;
+    this.layer = root.querySelector<HTMLElement>('[data-wall-layer]')!;
+    this.aspects = photos.map((p) => p.w / p.h);
+    this.reduced = this.motionMq.matches;
     this.finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     this.step = spreadStep(photos.length);
@@ -165,7 +163,6 @@ export class ProximityWall {
     this.measure();
     this.build();
     this.introStart = performance.now();
-    root.classList.add('is-ready');
 
     this.bind();
     this.ro = new ResizeObserver(() => {
@@ -176,7 +173,7 @@ export class ProximityWall {
 
     if (opts.variant === 'contained') {
       this.io = new IntersectionObserver(([entry]) => {
-        this.inView = entry?.isIntersecting ?? true;
+        this.inView = entry.isIntersecting;
         if (this.inView) this.kick();
       });
       this.io.observe(root);
@@ -233,23 +230,15 @@ export class ProximityWall {
         img.alt = '';
         img.decoding = 'async';
         img.draggable = false;
-        const cap = document.createElement('span');
-        cap.className = 'wall-cap';
-        const capLabel = document.createElement('span');
-        capLabel.className = 'wall-cap-label';
-        const capNum = document.createElement('span');
-        capNum.className = 'wall-cap-num';
-        cap.append(capLabel, capNum);
-        el.append(img, cap);
+        el.append(img);
         frag.append(el);
 
         const gx = (col - this.cols / 2) * this.colStep + (row % 2 ? this.colStep / 2 : 0);
         const gy = (row - this.rows / 2) * this.rowStep;
+        const d = Math.hypot(gx, gy) / this.halfDiag;
         const tile: Tile = {
           el,
           img,
-          capLabel,
-          capNum,
           col,
           row,
           gx,
@@ -260,22 +249,15 @@ export class ProximityWall {
           w: 0,
           h: 0,
           requested: false,
-          delay: 0,
+          delay: 80 + d * 520 + Math.random() * 90,
           sx: 0,
           sy: 0,
           s: 1,
         };
-        const d = Math.hypot(gx, gy) / this.halfDiag;
-        tile.delay = 80 + d * 520 + Math.random() * 90;
         if (!this.introDone) el.style.opacity = '0';
-        tile.h = this.baseH;
-        el.style.height = `${this.baseH}px`;
+        img.addEventListener('load', () => this.onTileLoad(tile), { signal: this.ac.signal });
         this.tiles.push(tile);
       }
-    }
-
-    for (const tile of this.tiles) {
-      tile.img.addEventListener('load', () => this.onTileLoad(tile), { signal: this.ac.signal });
     }
 
     this.layer.append(frag);
@@ -287,16 +269,17 @@ export class ProximityWall {
    */
   private onTileLoad(tile: Tile) {
     tile.el.classList.add('is-loaded');
+    // A resting loupe over this tile has nothing drawn yet.
+    window.dispatchEvent(new CustomEvent('preview-loupe:invalidate'));
     const p = this.photos[tile.photo];
-    if (!p) return;
     const { naturalWidth: w, naturalHeight: h } = tile.img;
     if (!p.sized && w && h) {
       p.w = w;
       p.h = h;
       p.sized = true;
     }
-    const aspect = p.w > 0 && p.h > 0 ? p.w / p.h : 1.5;
-    if (Math.abs(aspect - (this.aspects[tile.photo] ?? 0)) < 0.005) return;
+    const aspect = p.w / p.h;
+    if (Math.abs(aspect - this.aspects[tile.photo]) < 0.005) return;
     this.aspects[tile.photo] = aspect;
     for (const t of this.tiles) if (t.photo === tile.photo) this.sizeTile(t);
     this.kick();
@@ -304,7 +287,7 @@ export class ProximityWall {
 
   private sizeTile(t: Tile) {
     // Size by long edge so portraits aren't skinny stamps next to landscapes.
-    const aspect = this.aspects[t.photo] ?? 1.5;
+    const aspect = this.aspects[t.photo];
     const long = this.baseH * 1.5;
     if (aspect >= 1) {
       t.w = long;
@@ -326,25 +309,19 @@ export class ProximityWall {
     t.photo = photo;
     t.requested = false;
     t.el.classList.remove('is-loaded');
-    t.img.removeAttribute('srcset');
     t.img.removeAttribute('src');
-    t.el.dataset.photo = String(photo);
     const p = this.photos[photo];
-    t.capLabel.textContent = p?.album?.title ?? p?.alt ?? '';
-    t.capNum.textContent = String(photo + 1).padStart(2, '0');
+    const caption = [p?.album?.title, p?.label].filter(Boolean).join(' · ');
+    if (caption) t.img.dataset.caption = caption;
+    else delete t.img.dataset.caption;
     this.sizeTile(t);
   }
 
   private request(t: Tile) {
     const p = this.photos[t.photo];
-    if (!p) return;
     t.requested = true;
     // R2 frames must be CORS-enabled or the loupe canvas taints on sample.
     allowCanvasCors(t.img, p.src);
-    if (p.srcset) {
-      t.img.sizes = `${Math.ceil(Math.max(t.w, t.h) * MAX_SCALE)}px`;
-      t.img.srcset = p.srcset;
-    }
     t.img.src = p.src;
   }
 
@@ -374,12 +351,11 @@ export class ProximityWall {
     const root = this.root;
     const interactive = this.opts.interactive !== false;
 
-    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMotion = () => {
-      this.reduced = motionMq.matches;
+      this.reduced = this.motionMq.matches;
       this.kick();
     };
-    motionMq.addEventListener('change', onMotion, { signal });
+    this.motionMq.addEventListener('change', onMotion, { signal });
 
     if (interactive) {
       root.addEventListener('pointerdown', (e) => this.onDown(e), { signal });
@@ -404,8 +380,8 @@ export class ProximityWall {
       root.addEventListener(
         'wheel',
         (e) => {
+          if (e.ctrlKey) return; // pinch-zoom gesture: the browser handles zoom
           e.preventDefault();
-          if (e.ctrlKey) return; // pinch-zoom gesture: ignore
           const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.vh : 1;
           let dx = e.deltaX * unit;
           let dy = e.deltaY * unit;
@@ -430,7 +406,6 @@ export class ProximityWall {
   private onDown(e: PointerEvent) {
     if (e.button !== 0 || this.paused) return;
     if (document.querySelector('[data-preview-loupe]')?.classList.contains('is-held')) return;
-    if ((e.target as HTMLElement | null)?.closest?.('[data-preview-loupe]')) return;
     this.suppressClick = false;
     this.drag = {
       id: e.pointerId,
@@ -450,12 +425,14 @@ export class ProximityWall {
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
 
+    // Released outside the wall before the drag started: no pointerup reached us.
+    if (this.drag && !this.drag.active && e.buttons === 0) this.drag = null;
+
     const d = this.drag;
     if (d && d.id === e.pointerId) {
       if (!d.active && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > DRAG_THRESHOLD) {
         d.active = true;
         this.suppressClick = true;
-        this.root.classList.add('is-dragging');
         try {
           this.root.setPointerCapture(e.pointerId);
         } catch {
@@ -489,13 +466,7 @@ export class ProximityWall {
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
-    this.root.classList.remove('is-dragging');
     if (d.active) {
-      try {
-        this.root.releasePointerCapture(e.pointerId);
-      } catch {
-        /* noop */
-      }
       // Ignore stale velocity if the pointer rested before release.
       const idle = e.timeStamp - d.lt > 80;
       if (!this.reduced && !idle) {
@@ -550,13 +521,7 @@ export class ProximityWall {
     if (t.photo < 0) return;
     if (!t.requested) this.request(t);
     const rect = t.img.getBoundingClientRect();
-    this.opts.onOpen?.(t.photo, rect, t.img.currentSrc || t.img.src || this.photos[t.photo].src);
-  }
-
-  /** Open whatever frame currently sits closest to the focal point. */
-  openCentre() {
-    const t = this.centreTile();
-    if (t) this.open(t);
+    this.opts.onOpen?.(t.photo, rect, t.img.currentSrc || t.img.src);
   }
 
   private centreTile() {
@@ -566,7 +531,7 @@ export class ProximityWall {
   }
 
   /** Loupe canvas warp is expensive — cap while flinging, sharpen on settle. */
-  private notifyLoupe(force = false) {
+  private notifyLoupe(force: boolean) {
     const now = performance.now();
     // ~30 Hz while moving (was ~15 Hz); settle always forces a final paint.
     if (!force && now - this.lastLoupeAt < 32) return;
@@ -642,7 +607,6 @@ export class ProximityWall {
 
       if (sx !== t.sx || sy !== t.sy || s !== t.s) {
         const ss = s.toFixed(4);
-        t.el.style.setProperty('--wall-s', ss);
         t.el.style.transform = `translate3d(${(sx - t.w / 2).toFixed(2)}px, ${(sy - t.h / 2).toFixed(2)}px, 0) scale(${ss})`;
         t.sx = sx;
         t.sy = sy;
@@ -675,13 +639,12 @@ export class ProximityWall {
       const centre = this.centreTile();
       if (centre && centre.photo >= 0 && centre.photo !== this.lastCentrePhoto) {
         this.lastCentrePhoto = centre.photo;
-        const photo = this.photos[centre.photo];
-        this.opts.onCentre(centre.photo, photo?.alt ?? '');
+        this.opts.onCentre(centre.photo, this.photos[centre.photo].alt);
       }
     }
 
     // Loupe: sparse samples during motion, one sharp refresh on settle.
-    if (planeMoving || focusMoving) {
+    if (moving) {
       this.notifyLoupe(false);
       this.wasMoving = true;
     } else if (this.wasMoving) {
@@ -689,7 +652,7 @@ export class ProximityWall {
       this.notifyLoupe(true);
     }
 
-    if (moving || drifting || !this.introDone || this.drag?.active) {
+    if (moving || !this.introDone) {
       this.raf = requestAnimationFrame(this.frame);
     } else {
       this.cur.x = this.target.x;

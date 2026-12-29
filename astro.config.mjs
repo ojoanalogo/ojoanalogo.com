@@ -10,5 +10,6 @@ export default defineConfig({
   integrations: [sitemap()],
   vite: {
     plugins: [tailwindcss()],
+    build: { cssTarget: ['safari16.4', 'chrome111', 'firefox114'] },
   },
 });

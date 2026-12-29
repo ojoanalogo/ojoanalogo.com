@@ -1,19 +1,20 @@
 import type { CmsPhoto } from '../content.config';
-import type { PhotoSource } from '../types/photos';
+import { isRemoteUrl } from '../types/photos';
 
 export type GalleryPhotoItem = {
-  src: PhotoSource;
+  src: string;
   alt?: string;
 };
 
 /** Resolve album photos from CMS frontmatter (R2 URLs). */
 export function resolveGalleryPhotos(cmsPhotos: CmsPhoto[] | undefined): GalleryPhotoItem[] {
-  if (!cmsPhotos?.length) return [];
-
-  return cmsPhotos
-    .filter((p) => typeof p.image === 'string' && p.image.length > 0)
-    .map((p) => ({
-      src: p.image,
-      alt: p.alt,
-    }));
+  return (cmsPhotos ?? [])
+    .filter((p) => p.image)
+    .map((p) => {
+      // Nothing processes local files, so a relative path would ship as a broken image.
+      if (!isRemoteUrl(p.image) && !p.image.startsWith('/')) {
+        throw new Error(`Photo "${p.image}" must be an http(s) URL or a path under public/.`);
+      }
+      return { src: p.image, alt: p.alt };
+    });
 }
