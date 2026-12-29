@@ -183,7 +183,8 @@
       root.style.pointerEvents = '';
       for (const el of stack) {
         if (el instanceof HTMLImageElement && el.naturalWidth > 0) return el;
-        if (el instanceof HTMLElement) {
+        // Only a tile: a wider container would hand back some other photo.
+        if (el instanceof HTMLElement && el.matches('.wall-tile')) {
           const img = el.querySelector('img');
           if (img?.naturalWidth) return img;
         }

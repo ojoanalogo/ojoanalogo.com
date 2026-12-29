@@ -269,6 +269,8 @@ export class ProximityWall {
    */
   private onTileLoad(tile: Tile) {
     tile.el.classList.add('is-loaded');
+    // A resting loupe over this tile has nothing drawn yet.
+    window.dispatchEvent(new CustomEvent('preview-loupe:invalidate'));
     const p = this.photos[tile.photo];
     const { naturalWidth: w, naturalHeight: h } = tile.img;
     if (!p.sized && w && h) {

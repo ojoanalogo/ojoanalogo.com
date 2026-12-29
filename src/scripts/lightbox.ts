@@ -277,6 +277,8 @@ function closeLightbox(immediate = false) {
     els.img.getAnimations().forEach((a) => a.cancel());
     els.img.style.opacity = '';
     returnFocus?.focus({ preventScroll: true });
+    // The loupe last sampled while the full view still covered the wall.
+    window.dispatchEvent(new CustomEvent('preview-loupe:invalidate'));
   };
   if (immediate || reduced()) return finish();
   els.img.getAnimations().forEach((a) => a.cancel());
@@ -353,7 +355,7 @@ export function openLightbox(photos: WallPhoto[], index: number, opts: OpenOptio
     'pointerdown',
     (e) => {
       if (e.pointerType === 'mouse') return;
-      tracking = true;
+      tracking = e.isPrimary; // a second finger cancels the swipe
       x0 = e.clientX;
       y0 = e.clientY;
     },
