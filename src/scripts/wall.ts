@@ -44,6 +44,9 @@ interface Tile {
   w: number;
   h: number;
   requested: boolean;
+  /** Failed downloads of the current photo, and the pending retry timer. */
+  retries: number;
+  retryTimer: number;
   delay: number;
   sx: number;
   sy: number;
@@ -55,6 +58,9 @@ const MIN_SCALE = 0.92;
 const MAX_SCALE = 1.1;
 const INTRO_MS = 950;
 const DRAG_THRESHOLD = 5;
+/** A dropped download leaves the frame blank; retry with growing pauses. */
+const MAX_RETRIES = 3;
+const RETRY_MS = 800;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
@@ -249,6 +255,8 @@ export class ProximityWall {
           w: 0,
           h: 0,
           requested: false,
+          retries: 0,
+          retryTimer: 0,
           delay: 80 + d * 520 + Math.random() * 90,
           sx: 0,
           sy: 0,
@@ -256,6 +264,7 @@ export class ProximityWall {
         };
         if (!this.introDone) el.style.opacity = '0';
         img.addEventListener('load', () => this.onTileLoad(tile), { signal: this.ac.signal });
+        img.addEventListener('error', () => this.onTileError(tile), { signal: this.ac.signal });
         this.tiles.push(tile);
       }
     }
@@ -308,6 +317,8 @@ export class ProximityWall {
     if (photo === t.photo) return;
     t.photo = photo;
     t.requested = false;
+    t.retries = 0;
+    window.clearTimeout(t.retryTimer);
     t.el.classList.remove('is-loaded');
     t.img.removeAttribute('src');
     const p = this.photos[photo];
@@ -315,6 +326,20 @@ export class ProximityWall {
     if (caption) t.img.dataset.caption = caption;
     else delete t.img.dataset.caption;
     this.sizeTile(t);
+  }
+
+  /** Try the same frame again after a failed download, a few times, then give up. */
+  private onTileError(tile: Tile) {
+    if (!tile.requested || tile.retries >= MAX_RETRIES) return;
+    const photo = tile.photo;
+    const wait = RETRY_MS * 2 ** tile.retries;
+    tile.retries += 1;
+    window.clearTimeout(tile.retryTimer);
+    tile.retryTimer = window.setTimeout(() => {
+      if (this.ac.signal.aborted || tile.photo !== photo || !tile.requested) return;
+      tile.img.removeAttribute('src');
+      this.request(tile);
+    }, wait);
   }
 
   private request(t: Tile) {
@@ -679,6 +704,7 @@ export class ProximityWall {
   destroy() {
     this.pause();
     this.ac.abort();
+    for (const t of this.tiles) window.clearTimeout(t.retryTimer);
     this.ro.disconnect();
     this.io?.disconnect();
     window.clearTimeout(this.resizeTimer);
